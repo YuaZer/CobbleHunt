@@ -1,13 +1,9 @@
 package io.github.yuazer.cobblehunt.data
 
 import io.github.yuazer.cobblehunt.CobbleHunt
-import taboolib.common.io.newFile
-import taboolib.common.platform.function.getDataFolder
 import java.util.concurrent.ConcurrentHashMap
 
 object PlayerRotateData {
-    private val file = newFile(getDataFolder(), "player_rotate_time.yml",true)
-    private val config = CobbleHunt.player_rotate_time
     // 玩家名 -> 上次轮换时间戳（毫秒）
     val playerRotateTime = ConcurrentHashMap<String, Long>()
 

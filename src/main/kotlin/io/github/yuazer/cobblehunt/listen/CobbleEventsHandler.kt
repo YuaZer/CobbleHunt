@@ -53,20 +53,8 @@ object CobbleEventsHandler {
     }
 
     private fun handlePokemonProgress(player: Player, pokemon: Pokemon, type: String) {
-        val tasks = TaskApi.getPlayerTasks(player.name)
-        for (taskName in tasks) {
-            val task = TaskApi.getTask(taskName) ?: continue
-            for ((progressKey, countCondition) in task.countConditions) {
-                if (countCondition.type != type) continue
-                if (countCondition.conditions.isEmpty() ||
-                    ScriptUtils.evalListToBoolean(
-                        countCondition.conditions,
-                        pokemon
-                    )
-                ) {
-                    TaskApi.addTaskProgress(player.name, taskName, progressKey)
-                }
-            }
+        TaskApi.countEvent(player.name, type) { conditions ->
+            ScriptUtils.evalListToBoolean(conditions, pokemon)
         }
     }
 
@@ -95,22 +83,7 @@ object CobbleEventsHandler {
                 continue
             }
 
-            val tasks = TaskApi.getPlayerTasks(player.name)
-            for (taskName in tasks) {
-                val task = TaskApi.getTask(taskName) ?: continue
-                // 遍历所有 countConditions，type 必须是 "beat"
-                for ((progressKey, countCondition) in task.countConditions) {
-                    if (countCondition.type != TaskApi.BEAT_PROGRESS_PREFIX_KEY) continue
-                    if (countCondition.conditions.isEmpty() ||
-                        ScriptUtils.evalListToBoolean(
-                            countCondition.conditions,
-                            pokemon
-                        )
-                    ) {
-                        TaskApi.addTaskProgress(player.name, taskName, progressKey)
-                    }
-                }
-            }
+            handlePokemonProgress(player, pokemon, TaskApi.BEAT_PROGRESS_PREFIX_KEY)
         }
     }
 

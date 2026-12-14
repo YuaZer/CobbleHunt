@@ -20,7 +20,9 @@ object MapExtension {
     }
 
     fun TripleKeyMap<String, String, String, Int>.savePlayerToYaml(player: String, file: File) {
-        val config = Configuration.empty(Type.YAML)
+        // 退服时只替换该玩家的数据，保留其他玩家的进度，并移除已轮换的旧任务。
+        val config = Configuration.loadFromFile(file, Type.YAML)
+        config[player] = null
         this.keys()
             .filter { it.first == player }
             .forEach { (a, b, c) ->
@@ -67,7 +69,7 @@ object MapExtension {
      * 保存全部数据到 YAML 文件
      */
     fun StringListMap.saveToYaml(file: File) {
-        val config = Configuration.loadFromFile(file, Type.YAML)
+        val config = Configuration.empty(Type.YAML)
         this.keys().forEach { key ->
             val valueList = this[key]
             config[key] = valueList // List<String> 可直接写入
@@ -111,7 +113,7 @@ object MapExtension {
 
 
     fun DoubleKeyMap<String, String, TaskStatus>.saveToYaml(file: File) {
-        val config = Configuration.loadFromFile(file, Type.YAML)
+        val config = Configuration.empty(Type.YAML)
         this.keys().forEach { (a, b) ->
             val path = "$a.$b"
             val status = this[a, b]
@@ -138,6 +140,7 @@ object MapExtension {
 
     fun DoubleKeyMap<String, String, TaskStatus>.saveKeyToYaml(player: String, file: File) {
         val config = Configuration.loadFromFile(file, Type.YAML)
+        config[player] = null
         this.keys().filter { it.first == player }.forEach { (a, b) ->
             val path = "$a.$b"
             val status = this[a, b]

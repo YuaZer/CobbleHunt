@@ -1,37 +1,35 @@
 package io.github.yuazer.cobblehunt.model.map
 
 /**
- * 类似于 Map<String, List<String>> 的数据结构
- * 提供常用增删改查，并对空值做安全处理
+ * 玩家任务按首次添加顺序排列，同一任务只能出现一次。读取返回快照。
  */
 class StringListMap {
 
-    // 内部存储用 MutableList
-    private val map = HashMap<String, MutableList<String>>()
+    private val map = HashMap<String, LinkedHashSet<String>>()
 
     /** 查询：取key对应的List，如果无则返回空List（只读，防止外部直接修改） */
-    operator fun get(key: String): List<String> = map[key] ?: emptyList()
+    operator fun get(key: String): List<String> = map[key]?.toList().orEmpty()
 
     /** 判断是否有该key */
     fun containsKey(key: String): Boolean = map.containsKey(key)
 
-    /** 插入或追加一个元素到某key下 */
-    fun add(key: String, value: String) {
-        map.getOrPut(key) { mutableListOf() }.add(value)
-    }
+    fun contains(key: String, value: String): Boolean = map[key]?.contains(value) == true
+
+    fun add(key: String, value: String): Boolean =
+        map.getOrPut(key) { linkedSetOf() }.add(value)
 
     /** 插入多个元素到某key下 */
     fun addAll(key: String, values: Collection<String>) {
-        map.getOrPut(key) { mutableListOf() }.addAll(values)
+        map.getOrPut(key) { linkedSetOf() }.addAll(values)
     }
 
-    /** 替换某key的List为新的List */
+    /** 包括从旧版 YAML 读入的重复记录。只去重任务名，不修改进度。 */
     fun set(key: String, values: Collection<String>) {
-        map[key] = values.toMutableList()
+        map[key] = LinkedHashSet(values)
     }
 
     /** 删除key整个List */
-    fun remove(key: String): List<String>? = map.remove(key)
+    fun remove(key: String): List<String>? = map.remove(key)?.toList()
 
     /** 删除某key下的某个元素 */
     fun removeValue(key: String, value: String): Boolean =
@@ -43,7 +41,7 @@ class StringListMap {
     /** 所有key集合 */
     fun keys(): Set<String> = map.keys
 
-    /** 所有value集合（所有List，注意：是原始的MutableList，可以toList()防护） */
+    /** 所有列表的快照 */
     fun values(): Collection<List<String>> = map.values.map { it.toList() }
 
     /** 大小（key数量） */

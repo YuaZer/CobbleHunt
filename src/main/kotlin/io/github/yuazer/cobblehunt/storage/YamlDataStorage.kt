@@ -66,13 +66,11 @@ class YamlDataStorage : DataStorage {
 
     // ==================== 玩家任务列表相关 ====================
 
-    override fun addPlayerTask(player: String, taskName: String) {
+    override fun addPlayerTask(player: String, taskName: String): Boolean =
         DataLoader.playerTaskingMap.add(player, taskName)
-    }
 
-    override fun removePlayerTask(player: String, taskName: String) {
+    override fun removePlayerTask(player: String, taskName: String): Boolean =
         DataLoader.playerTaskingMap.removeValue(player, taskName)
-    }
 
     override fun getPlayerTasks(player: String): List<String> {
         return DataLoader.playerTaskingMap[player]

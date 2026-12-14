@@ -27,38 +27,32 @@ object TaskApi {
      */
     fun addTask(player: String, taskName: String): Boolean {
         val task = DataLoader.taskMap[taskName] ?: return false
-        if (DataLoader.playerTaskingMap[player].contains(taskName)) return false
-        DataLoader.playerTaskingMap.add(player, taskName)
-        // 使用存储系统保存
-        CobbleHunt.dataStorage?.addPlayerTask(player, taskName)
+        val storage = CobbleHunt.dataStorage ?: return false
+        if (hasTask(player, taskName) || !storage.addPlayerTask(player, taskName)) return false
 
         // 初始化该任务所有 countCondition 进度为 0
         task.countConditions.keys.forEach { progressKey ->
-            DataLoader.taskCountMap[player, taskName, progressKey] = 0
-            CobbleHunt.dataStorage?.setTaskProgress(player, taskName, progressKey, 0)
+            storage.setTaskProgress(player, taskName, progressKey, 0)
         }
-        setTaskStatus(player, taskName, TaskStatus.IN_PROGRESS)
+        storage.setTaskStatus(player, taskName, TaskStatus.IN_PROGRESS)
         return true
     }
 
     fun removeTask(player: String, taskName: String): Boolean {
-        val removed = DataLoader.playerTaskingMap.removeValue(player, taskName)
-        DataLoader.taskCountMap.keys()
-            .filter { it.first == player && it.second == taskName }
-            .forEach { (p, t, k) -> DataLoader.taskCountMap.remove(p, t, k) }
-
-        // 使用存储系统删除
-        CobbleHunt.dataStorage?.removePlayerTask(player, taskName)
-        CobbleHunt.dataStorage?.deleteTaskProgress(player, taskName)
-
-        return removed
+        val storage = CobbleHunt.dataStorage ?: return false
+        if (!hasTask(player, taskName) || !storage.removePlayerTask(player, taskName)) return false
+        storage.deleteTaskProgress(player, taskName)
+        if (getTaskStatus(player, taskName) == TaskStatus.IN_PROGRESS) {
+            storage.deleteTaskStatus(player, taskName)
+        }
+        return true
     }
 
     fun getPlayerTasks(player: String): List<String> =
         DataLoader.playerTaskingMap[player]
 
     fun hasTask(player: String, taskName: String): Boolean =
-        DataLoader.playerTaskingMap[player].contains(taskName)
+        DataLoader.playerTaskingMap.contains(player, taskName)
 
     fun getTask(taskName: String): HuntTask? =
         DataLoader.taskMap[taskName]
@@ -66,10 +60,23 @@ object TaskApi {
     fun getAllTasks(): Collection<HuntTask> =
         DataLoader.taskMap.values
 
+    /** 一次事件对每个符合条件的「任务 + 进度键」各计一次。 */
+    internal fun countEvent(player: String, type: String, matches: (List<String>) -> Boolean) {
+        for (taskName in getPlayerTasks(player)) {
+            val task = getTask(taskName) ?: continue
+            for ((key, condition) in task.countConditions) {
+                if (condition.type == type && (condition.conditions.isEmpty() || matches(condition.conditions))) {
+                    addTaskProgress(player, taskName, key)
+                }
+            }
+        }
+    }
+
     /**
      * 提交任务。判定 submitConditions 是否全部通过，自动带入任务所有进度为变量
      */
     fun submitTask(player: String, taskName: String): Boolean {
+        if (!hasTask(player, taskName)) return false
         val task = getTask(taskName) ?: return false
         // 构建变量map，形如 "%捕捉闪光阿勃梭鲁%" -> 进度
         val progressMap = getPlayerTaskAllProgress(player, taskName)
@@ -79,21 +86,12 @@ object TaskApi {
         if (bukkitPlayer != null) {
             checkConditions.replacePlaceholder(bukkitPlayer)
         }
-        val result = ScriptUtils.evalListToBoolean(checkConditions, progressMap)
-        if (result) {
-            if (bukkitPlayer != null) {
-                task.runRewards(bukkitPlayer)
-            }
-            setTaskStatus(player, taskName, TaskStatus.COMPLETED)
-            removeTask(player, taskName)
-            return true
-        } else {
-            // 可选：失败时清零
-//            task.countConditions.keys.forEach { progressKey ->
-//                setTaskProgress(player, taskName, progressKey, 0)
-//            }
-            return false
-        }
+        if (!ScriptUtils.evalListToBoolean(checkConditions, progressMap)) return false
+        // 先确认移除成功，避免存储失败或奖励指令重入时重复发奖。
+        if (!removeTask(player, taskName)) return false
+        setTaskStatus(player, taskName, TaskStatus.COMPLETED)
+        if (bukkitPlayer != null) task.runRewards(bukkitPlayer)
+        return true
     }
 
     // -------- 三键进度相关 --------
@@ -101,8 +99,6 @@ object TaskApi {
         DataLoader.taskCountMap[player, taskName, progressKey] ?: 0
 
     fun setTaskProgress(player: String, taskName: String, progressKey: String, progress: Int) {
-        DataLoader.taskCountMap[player, taskName, progressKey] = progress
-        // 使用存储系统实时保存
         CobbleHunt.dataStorage?.setTaskProgress(player, taskName, progressKey, progress)
     }
 
@@ -136,19 +132,10 @@ object TaskApi {
     }
 
     fun clearPlayerTasks(player: String) {
-        DataLoader.playerTaskingMap.remove(player)
-        DataLoader.taskCountMap.keys()
-            .filter { it.first == player }
-            .forEach { (p, t, k) -> DataLoader.taskCountMap.remove(p, t, k) }
-        // 这里移除所有任务状态
-        DataLoader.playerTaskStatusMap.keys()
-            .filter { it.first == player }
-            .forEach { (p, t) -> DataLoader.playerTaskStatusMap.remove(p, t) }
-
-        // 使用存储系统删除
-        CobbleHunt.dataStorage?.deleteAllPlayerTasks(player)
-        CobbleHunt.dataStorage?.deletePlayerProgress(player)
-        CobbleHunt.dataStorage?.deletePlayerStatus(player)
+        val storage = CobbleHunt.dataStorage ?: return
+        storage.deleteAllPlayerTasks(player)
+        storage.deletePlayerProgress(player)
+        storage.deletePlayerStatus(player)
     }
 
     fun getAllPlayersTasks(): Map<String, List<String>> =
@@ -184,10 +171,7 @@ object TaskApi {
 
     // 设置玩家某任务状态
     fun setTaskStatus(player: String, taskName: String, status: TaskStatus) {
-        DataLoader.playerTaskStatusMap[player, taskName] = status
-        // 使用存储系统实时保存
         CobbleHunt.dataStorage?.setTaskStatus(player, taskName, status)
-        println("玩家$player 的任务 $taskName 状态已设置为 ${status.inChinese()}")
     }
 
     // 获取玩家所有处于某状态的任务名

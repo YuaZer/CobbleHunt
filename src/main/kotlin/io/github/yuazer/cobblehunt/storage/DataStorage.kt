@@ -4,7 +4,7 @@ import io.github.yuazer.cobblehunt.enums.TaskStatus
 
 /**
  * 数据存储接口
- * 定义所有数据存储操作
+ * 写操作由存储实现同步维护 DataLoader 缓存，调用方不再额外修改缓存。
  */
 interface DataStorage {
 
@@ -50,14 +50,14 @@ interface DataStorage {
     // ==================== 玩家任务列表相关 ====================
 
     /**
-     * 添加玩家任务
+     * 仅新接取成功时返回 true，已有任务不得重新初始化进度。
      */
-    fun addPlayerTask(player: String, taskName: String)
+    fun addPlayerTask(player: String, taskName: String): Boolean
 
     /**
      * 删除玩家任务
      */
-    fun removePlayerTask(player: String, taskName: String)
+    fun removePlayerTask(player: String, taskName: String): Boolean
 
     /**
      * 获取玩家的所有任务

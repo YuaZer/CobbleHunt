@@ -136,35 +136,39 @@ class MySQLDataStorage : DataStorage {
 
     // ==================== 玩家任务列表相关 ====================
 
-    override fun addPlayerTask(player: String, taskName: String) {
+    override fun addPlayerTask(player: String, taskName: String): Boolean {
         try {
             DatabaseManager.getConnection().use { conn ->
                 conn.prepareStatement(DatabaseTables.INSERT_PLAYER_TASK.withPrefix(prefix)).use { stmt ->
                     stmt.setString(1, player)
                     stmt.setString(2, taskName)
-                    stmt.executeUpdate()
+                    // INSERT IGNORE 命中已有任务时不能将原有进度清零。
+                    if (stmt.executeUpdate() == 0) return false
                 }
             }
-            // 同时更新内存
             DataLoader.playerTaskingMap.add(player, taskName)
+            return true
         } catch (e: SQLException) {
             warning("添加玩家任务失败: ${e.message}")
+            return false
         }
     }
 
-    override fun removePlayerTask(player: String, taskName: String) {
+    override fun removePlayerTask(player: String, taskName: String): Boolean {
         try {
-            DatabaseManager.getConnection().use { conn ->
+            val deleted = DatabaseManager.getConnection().use { conn ->
                 conn.prepareStatement(DatabaseTables.DELETE_PLAYER_TASK.withPrefix(prefix)).use { stmt ->
                     stmt.setString(1, player)
                     stmt.setString(2, taskName)
                     stmt.executeUpdate()
                 }
             }
-            // 同时删除内存
+            // 其他实例已移除该任务时清理过期缓存，但不允许再次提交。
             DataLoader.playerTaskingMap.removeValue(player, taskName)
+            return deleted > 0
         } catch (e: SQLException) {
             warning("删除玩家任务失败: ${e.message}")
+            return false
         }
     }
 
@@ -192,7 +196,7 @@ class MySQLDataStorage : DataStorage {
         } catch (e: SQLException) {
             warning("获取玩家任务失败: ${e.message}")
         }
-        return tasks
+        return DataLoader.playerTaskingMap[player]
     }
 
     override fun deleteAllPlayerTasks(player: String) {

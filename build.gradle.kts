@@ -107,6 +107,8 @@ dependencies {
     implementation("mysql:mysql-connector-java:8.0.33")
     // 导入hikari
     implementation("com.zaxxer:HikariCP:5.1.0")
+
+    testImplementation("junit:junit:4.13.2")
 }
 
 tasks.processResources {

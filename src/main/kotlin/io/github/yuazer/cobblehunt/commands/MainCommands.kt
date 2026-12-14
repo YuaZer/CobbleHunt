@@ -71,7 +71,7 @@ object MainCommands {
                 execute<CommandSender> { sender, context, argument ->
                     val taskName = context["taskName"]
                     if (TaskApi.removeTask(context["player"], taskName)) {
-                        sender.sendLang("remove-task-message")
+                        sender.sendLang("task-remove-message")
                     } else {
                         sender.sendLang("task-not-exists")
                     }
@@ -275,6 +275,7 @@ object MainCommands {
 
                 if (CobbleHunt.dataStorage != null) {
                     CobbleHunt.dataStorage?.loadAllData()
+                    CobbleHunt.playerRotateManager.reloadOptions()
                     sender.sendMessage("§a[CobbleHunt] 存储配置重新加载成功！".colored())
                     sender.sendMessage("§e当前存储模式: §b${CobbleHunt.dataStorage?.getStorageType()}".colored())
                 } else {

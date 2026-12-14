@@ -32,7 +32,7 @@ stateLanguage:
 
 rotateOptions:
   enabled: true
-  # 轮换前是否清空任务
+  # 轮换前是否清空任务（包含手动添加的任务；两种时间模式共用此规则）
   clearOnRotate: true
   # 为 true 时，仅清除进行中的任务
   clearOnlyInProgress: true
@@ -50,14 +50,25 @@ rotateOptions:
     notify: false
   onJoin:
     enabled: true
+    # 每日模式下，已有记录的玩家错过刷新点时回服补刷一次。
+    # 以下两项在每日模式下只控制初次发放，不阻止到期补刷。
     # 仅在玩家没有任务时触发
     onlyIfNoTasks: true
     # 仅在玩家没有轮换记录时触发
     onlyIfNoRecord: true
     # 进服轮换时是否发送提示
     notify: false
-  #任务轮换时间(分钟)
+  # 间隔模式：距离玩家上次轮换的分钟数
   time: 480
+  # 每日模式：启用后替代上面的分钟间隔，沿用清理规则、星级和数量。
+  # 在线定时刷新需开启 auto.enabled；回服补刷需开启 onJoin.enabled。
+  # 同一刷新周期内，重登、重载、手动尝试轮换均不会重复发放；强制轮换除外。
+  daily:
+    enabled: false
+    # 本地 24 小时制 HH:mm，务必保留引号
+    time: "00:00"
+    # Java 时区 ID，例如 Asia/Shanghai、UTC
+    zoneId: "Asia/Shanghai"
   #轮换的时候给玩家几个任务
   tasks:
     #星级: 数量(1星任务抽2个)
