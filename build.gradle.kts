@@ -83,8 +83,20 @@ repositories {
     }
     mavenCentral()
 }
+
+// The Bukkit jars also contain Spigot-named net.minecraft classes (World vs Level, etc.).
+// Resolve Cobblemon against Loom's Mojang mappings first, with Bukkit only as a fallback.
+val bukkitApi by configurations.creating
+sourceSets.main {
+    compileClasspath += bukkitApi
+}
+// Exercise subscriptions against the real remapped event bus without bundling the mod.
+tasks.test {
+    classpath += sourceSets.test.get().compileClasspath
+}
+
 dependencies {
-    // To change the versions see the gradle.properties file 123
+    // To change the versions see the gradle.properties file
     minecraft("com.mojang:minecraft:${project.property("minecraft_version")}")
     mappings(loom.officialMojangMappings())
     modImplementation("net.fabricmc:fabric-loader:${project.property("loader_version")}")
@@ -92,10 +104,10 @@ dependencies {
 
     modImplementation("net.fabricmc.fabric-api:fabric-api:${project.property("fabric_version")}")
 
-    modCompileOnly("com.cobblemon:fabric:1.7.1+1.21.1")
+    modCompileOnly("com.cobblemon:fabric:${project.property("cobblemon_version")}+${project.property("minecraft_version")}")
 
-    compileOnly("ink.ptms.core:v12101:12101:mapped")
-    compileOnly("ink.ptms.core:v12101:12101:universal")
+    bukkitApi("ink.ptms.core:v12101:12101:mapped")
+    bukkitApi("ink.ptms.core:v12101:12101:universal")
 
     compileOnly(kotlin("stdlib"))
     modImplementation(fileTree("libs"))
@@ -109,12 +121,15 @@ dependencies {
     implementation("com.zaxxer:HikariCP:5.1.0")
 
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.yaml:snakeyaml:2.3")
 }
 
 tasks.processResources {
     inputs.property("version", project.version)
     inputs.property("minecraft_version", project.property("minecraft_version"))
     inputs.property("loader_version", project.property("loader_version"))
+    inputs.property("kotlin_loader_version", project.property("kotlin_loader_version"))
+    inputs.property("cobblemon_version", project.property("cobblemon_version"))
     filteringCharset = "UTF-8"
 
     filesMatching("fabric.mod.json") {
@@ -122,6 +137,7 @@ tasks.processResources {
             "version" to project.version,
             "minecraft_version" to project.property("minecraft_version"),
             "loader_version" to project.property("loader_version"),
+            "cobblemon_version" to project.property("cobblemon_version"),
             "kotlin_loader_version" to project.property("kotlin_loader_version")
         )
     }

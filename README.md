@@ -16,9 +16,9 @@ CobbleHunt 是面向 Minecraft 1.21.1 服务器的 Cobblemon 任务插件。服�
 | 组件 | 当前项目使用的版本或要求 |
 | --- | --- |
 | Minecraft / Java | `1.21.1` / `21` |
-| Cobblemon | Fabric 版 `1.7.1+1.21.1` |
-| Fabric Loader / Fabric API | `0.16.14` / `0.116.4+1.21.1` |
-| Fabric Language Kotlin | `1.13.4+kotlin.2.2.0` |
+| Cobblemon | Fabric 版 `1.8.3+1.21.1` |
+| Fabric Loader / Fabric API | `0.17.3` / `0.116.9+1.21.1` |
+| Fabric Language Kotlin | `1.13.6+kotlin.2.2.20` |
 | PlaceholderAPI | 必装的 Bukkit 插件 |
 
 1. 在服务端安装上表中的 Fabric 依赖、Cobblemon 和 PlaceholderAPI。
@@ -134,15 +134,17 @@ rotateOptions:
 
 ## 事件与变量
 
-`countConditions.<计数器>.type` 使用以下[事件标识](src/main/kotlin/io/github/yuazer/cobblehunt/listen/CobbleEventsHandler.kt)：
+**[59 个任务类型与完整变量手册](docs/events.md)** · [5 个可复制的任务](src/main/resources/tasks/事件任务.yml) · [对应图标](src/main/resources/icons.yml)
 
-| 标识 | 触发时机 |
+`countConditions.<计数器>.type` 使用小写事件标识。原来的 10 个标识继续有效。已有服务器要使用新示例时，将任务文件复制到 `tasks/`，把同名图标合并到 `icons.yml` 的 `tasks:` 下，再执行 `/ch reload`。升级 JAR 和模组本身需要重启服务器。
+
+| 任务方向 | 常用标识 |
 | --- | --- |
-| `capture` / `beat` | 捕捉成功 / 在野外对战中击败宝可梦 |
-| `levelup` | 宝可梦升级 |
-| `evolve-pre` / `evolve-post` | 接受进化 / 完成进化 |
-| `faint` / `heal` | 宝可梦濒死 / 受到治疗 |
-| `sent` / `recall` / `release` | 派出 / 收回 / 放生宝可梦 |
+| 捕捉、图鉴、交易 | `capture`、`capture-result`、`scan`、`pokedex-update`、`trade`、`release` |
+| 对战 | `beat`、`battle-start`、`battle-end`、`battle-win`、`battle-loss`、`battle-flee-attempt` |
+| 培养 | `levelup`、`experience`、`ev-gain`、`evolve-pre`、`evolve-post`、`friendship` |
+| 互动 | `faint`、`heal`、`sent`、`recall`、`ride`、`held-item` |
+| 采集、钓鱼、仓储 | `berry-harvest`、`apricorn-harvest`、`fishing-spawn`、`pc-rename` |
 
 以下变量用于计数条件。字符串值要加引号，例如 `'%pokemon_name%' == 'Eevee'`；数值可直接比较，例如 `%pokemon_level% >= 20`。
 
@@ -153,7 +155,7 @@ rotateOptions:
 | 等级、经验 | `%pokemon_level%`、`%pokemon_exp%`、`%pokemon_exp_to_next_level%` |
 | 个体值、努力值 | `%pokemon_ivs_total%`、`%pokemon_evs_total%`、`%pokemon_ivs_attack%`、`%pokemon_evs_speed%` |
 
-种类名中的空格会替换为 `#`。各项数值的后缀为 `hp`、`attack`、`defence`、`special_attack`、`special_defence`、`speed`。完整变量见 [`ScriptUtils.kt`](src/main/kotlin/io/github/yuazer/cobblehunt/utils/ScriptUtils.kt)。
+例如，`levelup` 判断升级后的等级请用 `%new_level% >= 20`；`trade` 中 `%pokemon_name%` 是收到的宝可梦，`%given_name%` 是送出的。采集等无宝可梦的事件也能使用 `%player_name%`、`%player_world%` 等玩家变量。`submitConditions` 只引用计数器，不读取上次事件的变量。
 
 ## 数据存储
 

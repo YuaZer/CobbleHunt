@@ -1,0 +1,86 @@
+# 可选示例。复制到 plugins/CobbleHunt/tasks/；图标见 icons.yml 的同名条目。
+# 事件变量只用于 conditions，提交和图标使用计数器名。每次匹配 +1，不按数量或经验值累加。
+野外实战:
+  star: 2
+  countConditions:
+    野战胜利:
+      type: "battle-end"
+      conditions:
+        - "'%battle_type%' == 'pvw'"
+        - "'%battle_result%' == 'victory'"
+        - "'%battle_won%' == 'true'"
+    战斗经验:
+      type: "experience"
+      conditions:
+        - "'%exp_source%' == 'battle'"
+        - "%exp_gained% >= 50"
+  submitConditions:
+    - "%野战胜利% >= 3"
+    - "%战斗经验% >= 1"
+  rewards: |-
+    command inline "minecraft:give {{ sender }} minecraft:emerald 2" as op
+
+果园采集:
+  star: 1
+  countConditions:
+    红球果:
+      type: "apricorn-harvest"
+      conditions:
+        - "'%apricorn_color%' == 'red'"
+    树果丰收:
+      type: "berry-harvest"
+      conditions:
+        - "%harvest_amount% >= 2"
+  submitConditions:
+    - "%红球果% >= 2"
+    - "%树果丰收% >= 1"
+  rewards: |-
+    command inline "minecraft:give {{ sender }} minecraft:golden_carrot 3" as op
+
+垂钓调查:
+  star: 1
+  countConditions:
+    钓出宝可梦:
+      type: "fishing-spawn"
+      conditions: []
+    扫描野生:
+      type: "scan"
+      conditions:
+        - "'%pokemon_wild%' == 'true'"
+  submitConditions:
+    - "%钓出宝可梦% >= 1"
+    - "%扫描野生% >= 2"
+  rewards: |-
+    command inline "minecraft:give {{ sender }} minecraft:gold_ingot 2" as op
+
+培育进阶:
+  star: 2
+  countConditions:
+    升至二十级以上:
+      type: "levelup"
+      conditions:
+        - "%new_level% >= 20"
+    获得速度努力值:
+      type: "ev-gain"
+      conditions:
+        - "'%ev_stat%' == 'speed'"
+        - "%ev_amount% > 0"
+  submitConditions:
+    - "%升至二十级以上% >= 1"
+    - "%获得速度努力值% >= 2"
+  rewards: |-
+    command inline "minecraft:give {{ sender }} minecraft:emerald 2" as op
+
+交换伙伴:
+  star: 2
+  countConditions:
+    跨种交换:
+      type: "trade"
+      conditions:
+        - "'%pokemon_species_id%' != '%given_species_id%'"
+        - "%pokemon_level% >= 10"
+        - "%given_level% >= 10"
+  submitConditions:
+    - "%跨种交换% >= 1"
+  rewards: |-
+    command inline "minecraft:give {{ sender }} minecraft:emerald 1" as op

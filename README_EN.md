@@ -16,9 +16,9 @@ Each player receives a random selection of quests by star rating. Rotate quests 
 | Component | Version used by this project or requirement |
 | --- | --- |
 | Minecraft / Java | `1.21.1` / `21` |
-| Cobblemon | Fabric `1.7.1+1.21.1` |
-| Fabric Loader / Fabric API | `0.16.14` / `0.116.4+1.21.1` |
-| Fabric Language Kotlin | `1.13.4+kotlin.2.2.0` |
+| Cobblemon | Fabric `1.8.3+1.21.1` |
+| Fabric Loader / Fabric API | `0.17.3` / `0.116.9+1.21.1` |
+| Fabric Language Kotlin | `1.13.6+kotlin.2.2.20` |
 | PlaceholderAPI | Required Bukkit plugin |
 
 1. Install the Fabric dependencies, Cobblemon, and PlaceholderAPI listed above on your server.
@@ -134,15 +134,17 @@ The main command is `/cobblehunt`, with `/ch` and `/hunt` as aliases. `<Argument
 
 ## Events and variables
 
-Use these [event IDs](src/main/kotlin/io/github/yuazer/cobblehunt/listen/CobbleEventsHandler.kt) for `countConditions.<counter>.type`:
+**[All 59 event IDs and variables](docs/events.md)** · [Five example quests](src/main/resources/tasks/事件任务.yml) · [Matching icons](src/main/resources/icons.yml)
 
-| ID | When it fires |
+Use lowercase IDs for `countConditions.<counter>.type`. All ten previous IDs still work. To try the examples on an existing server, copy the quest file into `tasks/`, merge the matching entries under `tasks:` in `icons.yml`, then run `/ch reload`. Restart the server after upgrading the plugin or mods.
+
+| Category | Example IDs |
 | --- | --- |
-| `capture` / `beat` | Catch a Pokémon / defeat a Pokémon in a wild battle |
-| `levelup` | A Pokémon levels up |
-| `evolve-pre` / `evolve-post` | An evolution is accepted / completed |
-| `faint` / `heal` | A Pokémon faints / is healed |
-| `sent` / `recall` / `release` | Send out / recall / release a Pokémon |
+| Collection and trading | `capture`, `capture-result`, `scan`, `pokedex-update`, `trade`, `release` |
+| Battles | `beat`, `battle-start`, `battle-end`, `battle-win`, `battle-loss`, `battle-flee-attempt` |
+| Training | `levelup`, `experience`, `ev-gain`, `evolve-pre`, `evolve-post`, `friendship` |
+| Interaction | `faint`, `heal`, `sent`, `recall`, `ride`, `held-item` |
+| Harvesting, fishing and storage | `berry-harvest`, `apricorn-harvest`, `fishing-spawn`, `pc-rename` |
 
 Use the variables below in counter conditions. Quote string values, as in `'%pokemon_name%' == 'Eevee'`, and compare numbers directly, as in `%pokemon_level% >= 20`.
 
@@ -153,7 +155,7 @@ Use the variables below in counter conditions. Quote string values, as in `'%pok
 | Level and experience | `%pokemon_level%`, `%pokemon_exp%`, `%pokemon_exp_to_next_level%` |
 | IVs and EVs | `%pokemon_ivs_total%`, `%pokemon_evs_total%`, `%pokemon_ivs_attack%`, `%pokemon_evs_speed%` |
 
-Spaces in species names become `#`. Individual stat suffixes are `hp`, `attack`, `defence`, `special_attack`, `special_defence`, and `speed`. See [`ScriptUtils.kt`](src/main/kotlin/io/github/yuazer/cobblehunt/utils/ScriptUtils.kt) for the complete list.
+Use `%new_level% >= 20` for the resulting level in `levelup`. In `trade`, `%pokemon_name%` refers to the Pokémon received and `%given_name%` to the one sent. Events without a Pokémon, such as harvesting, still provide `%player_name%` and `%player_world%`. Turn-in conditions use counters, not the last event's variables.
 
 ## Storage
 

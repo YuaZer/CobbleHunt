@@ -2,6 +2,7 @@ package io.github.yuazer.cobblehunt.api
 
 import io.github.yuazer.cobblehunt.CobbleHunt
 import io.github.yuazer.cobblehunt.data.DataLoader
+import io.github.yuazer.cobblehunt.enums.TaskEvent
 import io.github.yuazer.cobblehunt.enums.TaskStatus
 import io.github.yuazer.cobblehunt.model.HuntTask
 import io.github.yuazer.cobblehunt.utils.ScriptUtils
@@ -70,6 +71,18 @@ object TaskApi {
                 }
             }
         }
+    }
+
+    /** 同一玩家的一次事件共享一份变量。无匹配任务或只有空条件时不读取事件详情。 */
+    internal fun countEvent(player: String, event: TaskEvent, variables: MutableMap<String, Any>.() -> Unit) {
+        val context by lazy(LazyThreadSafetyMode.NONE) {
+            buildMap<String, Any> {
+                variables()
+                put("%player_name%", player)
+                put("%event_type%", event.id)
+            }
+        }
+        countEvent(player, event.id) { ScriptUtils.evalListToBoolean(it, context) }
     }
 
     /**

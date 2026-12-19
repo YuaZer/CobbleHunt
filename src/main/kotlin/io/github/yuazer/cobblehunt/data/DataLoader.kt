@@ -1,5 +1,6 @@
 package io.github.yuazer.cobblehunt.data
 
+import io.github.yuazer.cobblehunt.enums.TaskEvent
 import io.github.yuazer.cobblehunt.enums.TaskStatus
 import io.github.yuazer.cobblehunt.model.HuntTask
 import io.github.yuazer.cobblehunt.model.map.DoubleKeyMap
@@ -8,6 +9,7 @@ import io.github.yuazer.cobblehunt.model.map.TripleKeyMap
 import taboolib.common.io.newFolder
 import taboolib.common.platform.function.getDataFolder
 import taboolib.common.platform.function.releaseResourceFile
+import taboolib.common.platform.function.warning
 import taboolib.module.configuration.Configuration
 import taboolib.module.configuration.Type
 
@@ -37,7 +39,13 @@ object DataLoader {
                 yamlConfig.getKeys(false).forEach { name->
                     println("§a加载狩猎任务配置:§b$name")
                     val taskSection = yamlConfig.getConfigurationSection(name)
-                    taskMap[name] = HuntTask(taskSection!!)
+                    val task = HuntTask(taskSection!!)
+                    task.countConditions.forEach { (key, counter) ->
+                        if (TaskEvent.entries.none { event -> event.id == counter.type }) {
+                            warning("任务 $name 的计数器 $key 使用了未知事件类型: ${counter.type}")
+                        }
+                    }
+                    taskMap[name] = task
                 }
             }
     }

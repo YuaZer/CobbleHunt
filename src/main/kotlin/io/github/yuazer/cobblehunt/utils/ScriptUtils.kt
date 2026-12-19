@@ -1,28 +1,17 @@
 package io.github.yuazer.cobblehunt.utils
 
-import com.cobblemon.mod.common.api.pokemon.stats.Stats
 import com.cobblemon.mod.common.pokemon.Pokemon
-import com.cobblemon.mod.common.pokemon.activestate.ShoulderedState
-import com.cobblemon.mod.common.util.DataKeys
-import com.cobblemon.mod.common.util.isPokemonEntity
-import com.cobblemon.mod.common.util.party
 import io.github.yuazer.cobblehunt.api.TaskApi
 import org.bukkit.Bukkit
 import org.bukkit.entity.Player
 import taboolib.platform.compat.replacePlaceholder
 import taboolib.platform.util.asLangText
 import top.maplex.arim.Arim
-import kotlin.collections.all
-import kotlin.collections.elementAtOrNull
-import kotlin.collections.first
-import kotlin.collections.forEach
-import kotlin.collections.mapValues
-import kotlin.let
 import kotlin.math.roundToInt
-import kotlin.text.replace
-import kotlin.text.toDoubleOrNull
 
 object ScriptUtils {
+    private val placeholder = Regex("%[^%]+%")
+
     fun evalToInt(expression: String, variables: Map<String, Any> = emptyMap()): Int {
         // 将变量替换到表达式中
         var parsedExpression = expression
@@ -55,25 +44,21 @@ object ScriptUtils {
     }
 
     fun evalToBoolean(expression: String, variables: Map<String, Any> = emptyMap()): Boolean {
-        var parsedExpression = expression
-        variables.forEach { (key, value) ->
-            parsedExpression = parsedExpression.replace(key, value.toString(), ignoreCase = true)
+        // Arim 用空格分词。玩家提供的昵称、盒名等只能是一个值，不能注入运算符或再次展开占位符。
+        var missing = false
+        val parsed = placeholder.replace(expression) { match ->
+            val key = match.value
+            val value = variables[key] ?: variables[key.lowercase()]
+                ?: variables.entries.firstOrNull { it.key.equals(key, ignoreCase = true) }?.value
+            if (value == null) missing = true
+            value.toString().replace(' ', '#')
         }
-
-        val arimVars = variables.mapValues { (_, value) ->
-            when (value) {
-                is String -> value.toDoubleOrNull() ?: value
-                else -> value
-            }
-        }
+        // 未提供的变量不能通过 != 等比较误计进度。
+        if (missing) return false
         return try {
-            val result = Arim.evaluator.evaluate(parsedExpression, arimVars)
-            if (!result) {
-                println("当前条表达式计算结果为false: \"$expression\"\n替换后: \"$parsedExpression\"")
-            }
-            result
+            Arim.evaluator.evaluate(parsed)
         } catch (e: Exception) {
-            println("布尔表达式计算失败: \"$expression\"\n替换后: \"$parsedExpression\"\n变量: $arimVars")
+            println("布尔表达式计算失败: \"$expression\"")
             false
         }
     }
@@ -122,72 +107,14 @@ object ScriptUtils {
 
     fun evalListToBoolean(expression: List<String>, pokemon: Pokemon): Boolean {
         if (expression.isEmpty()) return true
-        return expression.all { evalToBoolean(it, pokemonPapiToMap(pokemon)) }
+        return evalListToBoolean(expression, pokemonPapiToMap(pokemon))
     }
 
-    fun pokemonPapiToMap(pokemon: Pokemon): Map<String, Any> {
-        val map = mutableMapOf<String, Any>()
-        map["%pokemon_name%"] = pokemon.species.name.replace(" ", "#")
-        map["%pokemon_form%"] = pokemon.form.name
-        map["%pokemon_shiny%"] = pokemon.shiny
-        map["%pokemon_level%"] = pokemon.level
-        map["%pokemon_exp%"] = pokemon.experience
-        map["%pokemon_exp_to_next_level%"] = pokemon.getExperienceToNextLevel()
-        map["%pokemon_exp_percentage_to_next_level%"] =
-            (pokemon.experience.toDouble() / pokemon.getExperienceToNextLevel().toDouble()).roundToInt() * 100
-
-        // IVs
-        map["%pokemon_ivs_attack%"] = pokemon.ivs[Stats.ATTACK] ?: 0
-        map["%pokemon_ivs_defence%"] = pokemon.ivs[Stats.DEFENCE] ?: 0
-        map["%pokemon_ivs_hp%"] = pokemon.ivs[Stats.HP] ?: 0
-        map["%pokemon_ivs_speed%"] = pokemon.ivs[Stats.SPEED] ?: 0
-        map["%pokemon_ivs_special_attack%"] = pokemon.ivs[Stats.SPECIAL_ATTACK] ?: 0
-        map["%pokemon_ivs_special_defence%"] = pokemon.ivs[Stats.SPECIAL_DEFENCE] ?: 0
-        // IV总和
-        var ivsTotal = 0
-        pokemon.ivs.forEach { (_, v) ->
-            ivsTotal += v
+    fun pokemonPapiToMap(pokemon: Pokemon): Map<String, Any> = buildMap {
+        putPokemon(pokemon)
+        pokemon.getOwnerPlayer()?.let { owner ->
+            put("%player_name%", owner.gameProfile.name)
+            putShoulders(owner)
         }
-        map["%pokemon_ivs_total%"] = ivsTotal
-
-        // EVs
-        map["%pokemon_evs_attack%"] = pokemon.evs[Stats.ATTACK] ?: 0
-        map["%pokemon_evs_defence%"] = pokemon.evs[Stats.DEFENCE] ?: 0
-        map["%pokemon_evs_hp%"] = pokemon.evs[Stats.HP] ?: 0
-        map["%pokemon_evs_speed%"] = pokemon.evs[Stats.SPEED] ?: 0
-        map["%pokemon_evs_special_attack%"] = pokemon.evs[Stats.SPECIAL_ATTACK] ?: 0
-        map["%pokemon_evs_special_defence%"] = pokemon.evs[Stats.SPECIAL_DEFENCE] ?: 0
-        //努力值总和
-        var evsTotal = 0
-        pokemon.evs.forEach { (_, v) ->
-            evsTotal += v
-        }
-        map["%pokemon_evs_total%"] = evsTotal
-
-        // 属性类型
-        map["%pokemon_type_1%"] = pokemon.types.elementAtOrNull(0)?.name ?: "NONE"
-        map["%pokemon_type_2%"] = pokemon.types.elementAtOrNull(1)?.name ?: "NONE"
-        //是否是肩膀
-        map["%pokemon_is_shoulder%"] = pokemon.state is ShoulderedState
-        val player = pokemon.getOwnerPlayer()
-        player?.let { p ->
-            val playerUUID = pokemon.getOwnerUUID()
-            playerUUID?.let {
-                map["%player_name%"] = Bukkit.getPlayer(it)?.name ?: "NULL/NONE"
-            }
-            if (p.shoulderEntityLeft.isPokemonEntity()) {
-                val shoulder = player.party().first {
-                    it.uuid == p.shoulderEntityLeft.getCompound(DataKeys.POKEMON).getUUID(DataKeys.POKEMON_UUID)
-                }
-                map["%left_shoulder_name%"] = shoulder.species.name.replace(" ", "#")
-            }
-            if (p.shoulderEntityRight.isPokemonEntity()) {
-                val shoulder = player.party().first {
-                    it.uuid == p.shoulderEntityRight.getCompound(DataKeys.POKEMON).getUUID(DataKeys.POKEMON_UUID)
-                }
-                map["%right_shoulder_name%"] = shoulder.species.name.replace(" ", "#")
-            }
-        }
-        return map
     }
 }

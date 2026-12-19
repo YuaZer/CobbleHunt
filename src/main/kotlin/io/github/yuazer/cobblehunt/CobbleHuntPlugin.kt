@@ -60,6 +60,7 @@ object CobbleHunt : Plugin() {
     }
 
     override fun onDisable() {
+        CobbleEventsHandler.unregister()
         saveData()
         dataStorage?.close()
         println("§e[CobbleHunt] 插件已关闭")
