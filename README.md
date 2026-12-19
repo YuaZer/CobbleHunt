@@ -2,6 +2,8 @@
 
 **简体中文** · [English](README_EN.md)
 
+**[在线事件图鉴](https://yuazer.github.io/CobbleHunt/)** · [变量索引](https://yuazer.github.io/CobbleHunt/#variables) · [新建任务与 YAML 生成器](https://yuazer.github.io/CobbleHunt/#guide) · [开发新事件](https://yuazer.github.io/CobbleHunt/#develop)
+
 CobbleHunt 是面向 Minecraft 1.21.1 服务器的 Cobblemon 任务插件。服主用 YAML 定义任务和奖励，玩家在捕捉、对战、培养宝可梦时积累进度，再通过菜单或命令提交任务。
 
 可以按星级为每位玩家随机抽取任务，按间隔轮换，或在每天固定时间刷新。玩家数据默认保存在 YAML 文件中，也可使用 MySQL。
@@ -134,7 +136,9 @@ rotateOptions:
 
 ## 事件与变量
 
-**[59 个任务类型与完整变量手册](docs/events.md)** · [5 个可复制的任务](src/main/resources/tasks/事件任务.yml) · [对应图标](src/main/resources/icons.yml)
+在[在线手册](https://yuazer.github.io/CobbleHunt/)搜索事件名、ID 或变量。例如，从[交换宝可梦](https://yuazer.github.io/CobbleHunt/#event/trade)查看收到与送出的对象，或从 [`%pokemon_shiny%`](https://yuazer.github.io/CobbleHunt/#field/pokemon_shiny) 反查所有支持闪光条件的事件。
+
+[59 个任务类型与变量速查表](docs/events.md) · [5 个可复制的任务](src/main/resources/tasks/事件任务.yml) · [对应图标](src/main/resources/icons.yml)
 
 `countConditions.<计数器>.type` 使用小写事件标识。原来的 10 个标识继续有效。已有服务器要使用新示例时，将任务文件复制到 `tasks/`，把同名图标合并到 `icons.yml` 的 `tasks:` 下，再执行 `/ch reload`。升级 JAR 和模组本身需要重启服务器。
 

@@ -1,5 +1,7 @@
 # CobbleHunt 事件与变量 / Events and variables
 
+**[在线检索事件](https://yuazer.github.io/CobbleHunt/)** · [查询变量释义和适用事件](https://yuazer.github.io/CobbleHunt/#variables) · [生成 YAML](https://yuazer.github.io/CobbleHunt/#guide) · [开发新事件类型](https://yuazer.github.io/CobbleHunt/#develop)
+
 [中文首页](../README.md) · [English README](../README_EN.md) · [示例 YAML](../src/main/resources/tasks/事件任务.yml) · [事件 ID 源码](../src/main/kotlin/io/github/yuazer/cobblehunt/enums/TaskEvent.kt)
 
 适用版本：Minecraft 1.21.1、Cobblemon Fabric 1.8.3。插件从 55 个上游事件提供 59 个任务类型、226 个不同的变量名（不重复计算其他宝可梦前缀）。例如，战斗胜负来自同一事件，但胜者和败者分别获得不同类型的进度。

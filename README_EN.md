@@ -2,6 +2,8 @@
 
 [简体中文](README.md) · **English**
 
+**Chinese handbook:** [Event catalog](https://yuazer.github.io/CobbleHunt/) · [Variable index](https://yuazer.github.io/CobbleHunt/#variables) · [Quest YAML generator](https://yuazer.github.io/CobbleHunt/#guide) · [Adding an event type](https://yuazer.github.io/CobbleHunt/#develop)
+
 CobbleHunt is a Cobblemon quest plugin for Minecraft 1.21.1 servers. Server admins define quests and rewards in YAML. Players earn progress by catching, battling, and training Pokémon, then claim their rewards through a menu or a command.
 
 Each player receives a random selection of quests by star rating. Rotate quests at fixed intervals or at a specific time each day. Player data is stored in YAML by default, with MySQL available as an alternative.
